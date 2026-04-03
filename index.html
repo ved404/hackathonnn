@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Military Asset Management - Audit Logs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #e5e7eb;
+            font-family: 'Courier New', monospace;
+        }
+        .table-container {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .status-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.125rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .status-critical {
+            background-color: #dc2626;
+            color: white;
+        }
+        .status-success {
+            background-color: #16a34a;
+            color: white;
+        }
+        .status-warning {
+            background-color: #d97706;
+            color: white;
+        }
+        .watermark {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            opacity: 0.3;
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-black text-gray-200">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold mb-2 flex items-center">
+                <i data-lucide="shield" class="mr-2"></i>
+                Audit Logs - Military Asset Management System
+            </h1>
+            <p class="text-gray-400">Secure audit trail for asset transactions and access</p>
+        </header>
+
+        <!-- Filters and Search Bar -->
+        <div class="bg-gray-800 p-4 rounded mb-6 border border-red-600">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Date Range</label>
+                    <input type="date" id="startDate" class="w-full bg-gray-700 border border-red-600 rounded px-3 py-2 text-sm">
+                    <input type="date" id="endDate" class="w-full bg-gray-700 border border-red-600 rounded px-3 py-2 text-sm mt-1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Asset Category</label>
+                    <select id="assetCategory" class="w-full bg-gray-700 border border-red-600 rounded px-3 py-2 text-sm">
+                        <option value="">All Categories</option>
+                        <option value="weapons">Weapons</option>
+                        <option value="vehicles">Vehicles</option>
+                        <option value="equipment">Equipment</option>
+                        <option value="supplies">Supplies</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Severity Level</label>
+                    <select id="severityLevel" class="w-full bg-gray-700 border border-red-600 rounded px-3 py-2 text-sm">
+                        <option value="">All Levels</option>
+                        <option value="critical">Critical</option>
+                        <option value="warning">Warning</option>
+                        <option value="info">Info</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Global Search</label>
+                    <input type="text" id="globalSearch" placeholder="Search Asset/ Personnel..." class="w-full bg-gray-700 border border-red-600 rounded px-3 py-2 text-sm">
+                </div>
+            </div>
+            <div class="mt-4 flex justify-between items-center">
+                <button id="applyFilters" class="bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded text-sm font-medium">
+                    <i data-lucide="filter" class="inline mr-1"></i>
+                    Apply Filters
+                </button>
+                <button id="exportBtn" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-sm font-medium">
+                    <i data-lucide="download" class="inline mr-1"></i>
+                    Export to PDF/CSV
+                </button>
+            </div>
+        </div>
+
+        <!-- Audit Logs Table -->
+        <div class="bg-gray-800 rounded border border-red-600 overflow-hidden">
+            <div class="table-container">
+                <table class="w-full">
+                    <thead class="bg-gray-700">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Timestamp</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Actor</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Action Type</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Asset</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Location</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditTableBody" class="divide-y divide-gray-600">
+                        <!-- Rows will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Chain of Custody Indicator -->
+        <div class="mt-8 text-center">
+            <div class="inline-flex items-center bg-gray-800 px-4 py-2 rounded border border-red-600">
+                <i data-lucide="lock" class="mr-2 text-green-400"></i>
+                <span class="text-sm font-medium">Chain of Custody Verified - Data Integrity Maintained</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Verified Watermark -->
+    <div class="watermark">
+        VERIFIED AUDIT LOG
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
