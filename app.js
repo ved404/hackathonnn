@@ -46,6 +46,12 @@ function initializeEventListeners() {
         logoutBtn.addEventListener('click', handleLogout);
     }
 
+    // Audit logs button
+    const auditBtn = document.getElementById('auditBtn');
+    if (auditBtn) {
+        auditBtn.addEventListener('click', handleAuditLogs);
+    }
+
     // Floating tabs
     const floatingTabs = document.querySelectorAll('.floating-tab');
     floatingTabs.forEach(tab => {
@@ -137,6 +143,12 @@ function handleLogout() {
     showNotification('You have been logged out', 'info');
 }
 
+function handleAuditLogs() {
+    // Placeholder for audit logs functionality
+    showNotification('Audit Logs feature coming soon', 'info');
+    console.log('Audit Logs button clicked - implement audit logs modal/panel here');
+}
+
 function updateUserDisplay() {
     const userDisplay = document.getElementById('userDisplay');
     if (userDisplay && AppState.currentUser.militaryId) {
@@ -161,13 +173,17 @@ function handleTabSwitch(e) {
 
     // Hide all sections and show selected one
     const contentSections = document.querySelectorAll('.content-section');
-    contentSections.forEach(section => section.classList.remove('active'));
+    contentSections.forEach(section => {
+        section.classList.remove('active');
+        section.classList.add('hidden');
+    });
 
     const selectedSection = document.getElementById(tabName);
     if (selectedSection) {
+        selectedSection.classList.remove('hidden');
         selectedSection.classList.add('active');
         AppState.currentTab = tabName;
-        
+
         // Load tab-specific data
         loadTabData(tabName);
     }
@@ -202,6 +218,13 @@ function loadMockData() {
         { id: 'MNT003', assetId: 'AST002', type: 'Avionics Update', priority: 'High', startDate: '2024-03-15', status: 'In Progress' },
         { id: 'MNT004', assetId: 'AST004', type: 'Inspection', priority: 'Low', startDate: '2024-05-01', status: 'Scheduled' }
     ];
+
+    // Generate mock disabled units data
+    AppState.assets.disabledUnits = [
+        { id: 'DIS001', assetId: 'AST003', reason: 'Severe Hull Damage', status: 'Awaiting Repair', location: 'Depot C' },
+        { id: 'DIS002', assetId: 'AST004', reason: 'Obsolete Weapon System', status: 'Awaiting Retirement', location: 'Depot D' },
+        { id: 'DIS003', assetId: 'AST002', reason: 'Engine Failure', status: 'Under Inspection', location: 'Airfield B' }
+    ];
 }
 
 function loadDashboard() {
@@ -223,6 +246,9 @@ function loadTabData(tabName) {
         case 'maintenance':
             renderMaintenanceData();
             break;
+        case 'disabled-units':
+            renderDisabledUnitsData();
+            break;
     }
 }
 
@@ -241,8 +267,50 @@ function renderInventoryData() {
 }
 
 // ============================================
-// DEPLOYMENT TAB RENDERING
+// MAINTENANCE TAB RENDERING
 // ============================================
+
+function renderInventoryData() {
+    const section = document.getElementById('inventory');
+    if (!section) return;
+
+    const placeholderContent = section.querySelector('.placeholder-content');
+    if (!placeholderContent) return;
+
+    if (AppState.assets.inventory.length === 0) {
+        placeholderContent.innerHTML = '<p>No inventory records available.</p>';
+        return;
+    }
+
+    const tableHtml = `
+        <div class="data-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Asset ID</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Location</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${AppState.assets.inventory.map(asset => `
+                        <tr>
+                            <td><code>${asset.id}</code></td>
+                            <td>${asset.name}</td>
+                            <td>${asset.type}</td>
+                            <td><span class="status-badge status-${asset.status.toLowerCase()}">${asset.status}</span></td>
+                            <td>${asset.location}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    placeholderContent.innerHTML = tableHtml;
+}
 
 function renderDeploymentData() {
     const section = document.getElementById('deployment');
@@ -267,7 +335,6 @@ function renderDeploymentData() {
                         <th>Status</th>
                         <th>Start Date</th>
                         <th>Expected End</th>
-                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -281,7 +348,6 @@ function renderDeploymentData() {
                                 <td><span class="status-badge status-${dep.status.toLowerCase()}">${dep.status}</span></td>
                                 <td>${formatDate(dep.startDate)}</td>
                                 <td>${formatDate(dep.expectedEnd)}</td>
-                                <td><button class="action-btn" onclick="viewDeploymentDetails('${dep.id}')">Details</button></td>
                             </tr>
                         `;
                     }).join('')}
@@ -293,18 +359,97 @@ function renderDeploymentData() {
     placeholderContent.innerHTML = tableHtml;
 }
 
-// ============================================
-// MAINTENANCE TAB RENDERING
-// ============================================
-
 function renderMaintenanceData() {
     const section = document.getElementById('maintenance');
     if (!section) return;
 
     const placeholderContent = section.querySelector('.placeholder-content');
-    if (placeholderContent) {
-        placeholderContent.innerHTML = '<p>Maintenance table has been removed.</p>';
+    if (!placeholderContent) return;
+
+    if (AppState.assets.maintenance.length === 0) {
+        placeholderContent.innerHTML = '<p>No maintenance records available.</p>';
+        return;
     }
+
+    const tableHtml = `
+        <div class="data-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Maintenance ID</th>
+                        <th>Asset</th>
+                        <th>Type</th>
+                        <th>Priority</th>
+                        <th>Start Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${AppState.assets.maintenance.map(mnt => {
+                        const asset = AppState.assets.inventory.find(a => a.id === mnt.assetId);
+                        return `
+                            <tr>
+                                <td><code>${mnt.id}</code></td>
+                                <td>${asset ? asset.name : 'Unknown'}</td>
+                                <td>${mnt.type}</td>
+                                <td><span class="priority-badge priority-${mnt.priority.toLowerCase()}">${mnt.priority}</span></td>
+                                <td>${formatDate(mnt.startDate)}</td>
+                                <td><span class="status-badge status-${mnt.status.toLowerCase().replace(' ', '-')}">${mnt.status}</span></td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    placeholderContent.innerHTML = tableHtml;
+}
+
+function renderDisabledUnitsData() {
+    const section = document.getElementById('disabled-units');
+    if (!section) return;
+
+    const placeholderContent = section.querySelector('.placeholder-content');
+    if (!placeholderContent) return;
+
+    const data = AppState.assets.disabledUnits || [];
+    if (data.length === 0) {
+        placeholderContent.innerHTML = '<p>No disabled units records available.</p>';
+        return;
+    }
+
+    const tableHtml = `
+        <div class="data-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Disabled ID</th>
+                        <th>Asset</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Location</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.map(dis => {
+                        const asset = AppState.assets.inventory.find(a => a.id === dis.assetId);
+                        return `
+                            <tr>
+                                <td><code>${dis.id}</code></td>
+                                <td>${asset ? asset.name : 'Unknown'}</td>
+                                <td>${dis.reason}</td>
+                                <td><span class="status-badge status-${dis.status.toLowerCase().replace(' ', '-')}">${dis.status}</span></td>
+                                <td>${dis.location}</td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    placeholderContent.innerHTML = tableHtml;
 }
 
 // ============================================
@@ -426,7 +571,7 @@ style.textContent = `
 
     .data-table thead {
         background: var(--primary-dark);
-        border-bottom: 2px solid var(--accent-olive);
+        border-bottom: 2px solid var(--border-color);
     }
 
     .data-table th,
@@ -445,7 +590,7 @@ style.textContent = `
     }
 
     .data-table tbody tr:hover {
-        background-color: rgba(85, 107, 47, 0.1);
+        background-color: rgba(26, 26, 26, 0.1);
     }
 
     .data-table code {
